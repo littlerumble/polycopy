@@ -16,6 +16,7 @@ import { RealEntryManager } from './services/RealEntryManager';
 import { TradeLogger } from './services/TradeLogger';
 import { startDashboardServer } from './api/dashboardServer';
 import { COPY_CONFIG } from './config/copyConfig';
+import { cleanupStaleMarkets } from './cleanupStaleMarkets';
 
 // Load environment variables
 dotenv.config();
@@ -80,6 +81,17 @@ async function main() {
         // Start dashboard API server
         const port = parseInt(process.env.PORT || '3001');
         startDashboardServer(prisma, port);
+
+        // Run stale markets cleanup every 3 minutes
+        const CLEANUP_INTERVAL_MS = 3 * 60 * 1000; // 3 minutes
+        setInterval(async () => {
+            try {
+                await cleanupStaleMarkets(prisma, false);
+            } catch (error) {
+                console.error('[StaleMarkets] Cleanup error:', error);
+            }
+        }, CLEANUP_INTERVAL_MS);
+        console.log('✅ Stale markets cleanup scheduled (every 3 minutes)');
 
         console.log('');
         console.log('🚀 Bot is running! Press Ctrl+C to stop.');
